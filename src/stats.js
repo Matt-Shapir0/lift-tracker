@@ -40,8 +40,7 @@ export function workoutDays(sets) {
 }
 
 // ---------- KPIs ----------
-export function workoutsLast7(sets) {
-  const today = localDate()
+export function workoutsLast7(sets, today = localDate()) {
   const start = addDays(today, -6)
   return workoutDays(sets).filter((d) => d >= start && d <= today).length
 }
@@ -71,29 +70,15 @@ export function latestJump(sets) {
   return best
 }
 
-// ---------- range logic ----------
-export function rangeStatus(exercises, sets) {
-  const up = []
-  const down = []
-  for (const ex of exercises) {
-    const set = latestSet(sets, ex.id)
-    if (!set) continue
-    if (set.reps >= ex.max_reps) up.push({ ex, set })
-    else if (set.reps < ex.min_reps) down.push({ ex, set })
-  }
-  const byRecent = (a, b) => cmp(b.set, a.set)
-  return { up: up.sort(byRecent), down: down.sort(byRecent) }
-}
-
 // ---------- weekly frequency (weeks start Monday) ----------
-const weekStart = (s) => {
+export const weekStart = (s) => {
   const d = parseDate(s)
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   return localDate(d)
 }
 
-export function weeklyCounts(sets, n = 8) {
-  const thisWeek = weekStart(localDate())
+export function weeklyCounts(sets, n = 8, today = localDate()) {
+  const thisWeek = weekStart(today)
   const weeks = Array.from({ length: n }, (_, i) => addDays(thisWeek, -7 * (n - 1 - i)))
   const counts = Object.fromEntries(weeks.map((w) => [w, 0]))
   for (const d of workoutDays(sets)) {

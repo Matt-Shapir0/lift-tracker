@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-labelledby="title">
+  <title id="title">Cobalt Plate</title>
+  <rect width="180" height="180" fill="#2348b8"/>
+  <path fill="#f5f5eb" fill-rule="evenodd" d="M90 33a57 57 0 1 0 0 114 57 57 0 1 0 0-114Zm0 43a14 14 0 1 0 0 28 14 14 0 1 0 0-28Z"/>
+  <path d="M65 57a34 34 0 0 1 25-10" fill="none" stroke="#2348b8" stroke-width="7" stroke-linecap="round"/>
+</svg>

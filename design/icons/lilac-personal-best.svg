@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-labelledby="title">
+  <title id="title">Lilac Personal Best</title>
+  <rect width="180" height="180" fill="#252038"/>
+  <path d="M42 125h30V99h30V73h33" fill="none" stroke="#d7bcff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="135" cy="48" r="8" fill="#d7bcff"/>
+</svg>

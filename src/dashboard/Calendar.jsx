@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { localDate, parseDate } from './stats'
+import { localDate, parseDate } from '../stats'
 
 const COLORS = {
   push: 'var(--push)',
@@ -19,6 +19,7 @@ function Dumbbell({ color }) {
       strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
     </svg>
@@ -27,7 +28,7 @@ function Dumbbell({ color }) {
 
 const pad = (n) => String(n).padStart(2, '0')
 
-export default function Calendar({ sets, exercises }) {
+export default function Calendar({ sets, exercises, today = localDate() }) {
   const [offset, setOffset] = useState(0) // 0 = this month, -1 = last month...
   const [selected, setSelected] = useState(null)
 
@@ -38,7 +39,6 @@ export default function Calendar({ sets, exercises }) {
     return m
   }, [sets])
 
-  const today = localDate()
   const base = parseDate(today)
   base.setDate(1)
   base.setMonth(base.getMonth() + offset)
@@ -86,22 +86,28 @@ export default function Calendar({ sets, exercises }) {
           if (!d) return <div key={i} />
           const k = key(d)
           const day = byDate[k]
-          let color = null
+          let category = 'mixed'
           if (day) {
             const cats = new Set(day.map((s) => exMap[s.exercise_id]?.category))
-            color = cats.size === 1 ? COLORS[[...cats][0]] || COLORS.mixed : COLORS.mixed
+            const [kind] = cats
+            if (cats.size === 1 && Object.hasOwn(COLORS, kind)) category = kind
           }
           return (
             <button
               key={i}
               disabled={!day}
+              aria-current={k === today ? 'date' : undefined}
+              aria-pressed={day ? k === selected : undefined}
+              aria-label={`${new Date(year, month, d).toLocaleDateString(undefined, {
+                month: 'long', day: 'numeric',
+              })}${day ? `, ${category} workout` : ''}`}
               onClick={() => setSelected(selected === k ? null : k)}
               className={
                 'day' + (day ? ' has' : '') + (k === today ? ' today' : '') + (k === selected ? ' selected' : '')
               }
             >
               <span>{d}</span>
-              {day && <Dumbbell color={color} />}
+              {day && <Dumbbell color={COLORS[category]} />}
             </button>
           )
         })}
@@ -115,7 +121,7 @@ export default function Calendar({ sets, exercises }) {
       </div>
 
       {detail && (
-        <ul className="day-detail">
+        <ul className="day-detail" aria-label={`Sets on ${parseDate(selected).toLocaleDateString()}`}>
           {detail.map((s) => (
             <li key={s.id}>
               <span>{exMap[s.exercise_id]?.name ?? 'Unknown'}</span>

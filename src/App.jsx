@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import Login from './Login'
-import Home from './Home'
-import LogSheet from './LogSheet'
-import LogExercise from './LogExercise'
+import Home from './dashboard/Home'
+import LogSheet from './logging/LogSheet'
+import LogExercise from './logging/LogExercise'
 
 // Supabase returns max 1000 rows per request, so page through them
 async function fetchAllSets() {

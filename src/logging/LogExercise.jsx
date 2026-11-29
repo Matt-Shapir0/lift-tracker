@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { supabase } from './supabase'
-import { latestSet, localDate } from './stats'
+import { supabase } from '../supabase'
+import { latestSet, localDate } from '../stats'
 
 function hint(ex, set) {
   if (!set) return `First time logging this. Target ${ex.min_reps}–${ex.max_reps} reps.`

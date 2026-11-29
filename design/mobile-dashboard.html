@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lift Tracker · Mobile preview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f3f5f2;
+      --paper: #fff;
+      --ink: #192723;
+      --muted: #566761;
+      --line: #dfe7e1;
+      --mint: #bdeddb;
+      --push: #9b461d;
+      --pull: #255faf;
+      --legs: #7044a0;
+      --mixed: #28715d;
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, select, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid #166850; outline-offset: 3px; }
+    h1, h2, p, figure, ul { margin: 0; }
+    h1, h2 { line-height: 1.1; letter-spacing: -.035em; }
+    h1 { font-size: clamp(1.85rem, 7vw, 2.5rem); }
+    h2 { font-size: 1.25rem; }
+    small, .muted { color: var(--muted); }
+    .shell { width: min(100%, 490px); margin: auto; padding: max(12px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
+    .brand, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { margin: 4px 2px 14px; font-weight: 720; letter-spacing: -.025em; }
+    .brand span:first-child { display: flex; gap: 9px; align-items: center; }
+    .brand svg { border-radius: 8px; }
+    .brand small { font-weight: 500; letter-spacing: 0; }
+    main { display: grid; gap: 12px; }
+    .hero, .panel { border-radius: 22px; padding: 16px; }
+    .hero { background: var(--mint); display: grid; gap: 15px; }
+    .hero p { color: #31564a; font-size: .84rem; margin-top: 5px; }
+    .hero-count { flex: 0 0 auto; text-align: right; padding-left: 8px; }
+    .hero-count strong { display: block; font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .hero-count small { display: block; max-width: 82px; color: #31564a; font-size: .72rem; line-height: 1.25; margin-top: 4px; }
+    .primary { min-height: 46px; background: #153e32; color: #fff; border: 0; border-radius: 13px; font-weight: 700; padding: 8px 15px; }
+    .panel { background: var(--paper); border: 1px solid var(--line); }
+    .panel-head p { font-size: .79rem; margin-top: 4px; }
+    .month-nav { display: flex; gap: 5px; }
+    .icon-button { background: #f5f7f5; border: 1px solid var(--line); border-radius: 12px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
+    .icon-button:disabled { color: #87958f; background: transparent; }
+    .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 10px -2px 0; }
+    .weekday { text-align: center; font-size: .67rem; color: var(--muted); padding: 3px 0; }
+    .day { border-radius: 11px; border: 1px solid transparent; background: transparent; aspect-ratio: 1; min-height: 36px; padding: 3px 0 0; display: grid; align-content: center; justify-items: center; gap: 3px; font-size: .83rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .day:not(:disabled):hover, .day[aria-pressed="true"] { background: #e8f5ee; }
+    .day[aria-pressed="true"] { border-color: #9ec9b8; font-weight: 740; }
+    .day[aria-current="date"] { box-shadow: inset 0 0 0 1px #377761; font-weight: 740; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--series, transparent); flex: none; }
+    .push { --series: var(--push); }
+    .pull { --series: var(--pull); }
+    .legs { --series: var(--legs); }
+    .mixed { --series: var(--mixed); }
+    .day-detail { border-top: 1px solid var(--line); margin-top: 9px; padding-top: 10px; font-size: .81rem; }
+    .day-detail ul, #exercise-detail { list-style: none; padding: 0; }
+    .day-detail li, #exercise-detail li { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .day-detail li span:last-child, #exercise-detail li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; flex: 1; border: 1px solid var(--line); border-radius: 11px; background: #f7f9f7; font-size: .75rem; padding: 4px 6px; white-space: nowrap; }
+    .tag[aria-pressed="true"] { background: #e8f5ee; border-color: #679e8b; }
+    .tag b { font-variant-numeric: tabular-nums; color: var(--series); }
+    .plot { margin-top: 10px; width: 100%; height: auto; display: block; overflow: visible; }
+    .plot text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+    .plot .gridline { stroke: var(--line); }
+    .plot .baseline { stroke: #aabbb2; stroke-dasharray: 4 4; }
+    .plot .series { fill: none; stroke: var(--series); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .plot .endpoint { fill: var(--series); stroke: #fff; stroke-width: 1.5; }
+    .plot .dimmed { opacity: .23; }
+    details { margin-top: 10px; font-size: .77rem; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 640; color: #31564a; }
+    #exercise-detail { font-size: .8rem; padding-top: 4px; }
+    .week-bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; list-style: none; padding: 0; margin: 12px 0 0; }
+    .week-bars li { display: grid; justify-items: center; gap: 5px; font-size: .65rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bar-track { width: min(76%, 32px); height: 62px; background: #edf2ee; border-radius: 6px; display: flex; align-items: end; }
+    .bar { width: 100%; background: #529c85; border-radius: 6px; }
+    .week-bars li:last-child .bar { background: #236953; }
+    dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 18px; width: min(calc(100% - 24px), 452px); }
+    dialog::backdrop { background: #15282099; }
+    form { display: grid; gap: 10px; margin-top: 12px; }
+    label { display: grid; gap: 4px; font-size: .84rem; }
+    input, select { min-height: 44px; min-width: 0; width: 100%; color: var(--ink); background: #f7f9f7; border: 1px solid var(--line); border-radius: 9px; padding: 8px; font-size: 1rem; }
+    .form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #status { font-size: .8rem; }
+    #status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="brand">
+      <span><svg viewBox="0 0 180 180" width="28" height="28" aria-hidden="true">
+        <rect width="180" height="180" fill="#0f1115"/>
+        <circle cx="90" cy="90" r="61" fill="#5eead4"/>
+        <path d="M76 90h28M61 72v36m15-46v56m28-56v56m15-46v36" fill="none" stroke="#062a26" stroke-width="12" stroke-linecap="round"/>
+      </svg> Lift Tracker</span>
+      <small>Sample data</small>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="dashboard-title">
+        <div class="row">
+          <div><h1 id="dashboard-title">Training</h1><p id="today-label"></p></div>
+          <div class="hero-count"><strong id="last-seven"></strong><small>Workouts in the last 7 days</small></div>
+        </div>
+        <button type="button" class="primary" id="open-log">+ Log set</button>
+        <p role="status" id="status"></p>
+      </section>
+      <section class="panel" aria-labelledby="month-title">
+        <header class="row panel-head">
+          <div><h2 id="month-title"></h2><p class="muted" id="month-count"></p></div>
+          <div class="month-nav">
+            <button type="button" class="icon-button" id="prev" aria-label="Previous month">‹</button>
+            <button type="button" class="icon-button" id="next" aria-label="Next month">›</button>
+          </div>
+        </header>
+        <div class="calendar" id="calendar" role="group" aria-labelledby="month-title"></div>
+        <div class="day-detail" id="day-detail" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="progress-title">
+        <header class="panel-head"><h2 id="progress-title">Strength progress</h2><p class="muted">Average change in estimated one-rep max · 8 weeks</p></header>
+        <div class="tags" id="tags" role="group" aria-label="Highlight a training category"></div>
+        <figure>
+          <svg class="plot" id="plot" viewBox="0 0 320 134" role="img" aria-labelledby="plot-title">
+            <title id="plot-title"></title>
+            <g id="plot-marks"></g>
+          </svg>
+        </figure>
+        <ul id="exercise-detail" aria-live="polite" hidden></ul>
+        <details><summary>How progress is calculated</summary><p>Each lift starts at 0%. We track its best estimated one-rep max each week, measured against its first week here, then average those percentages by category. Each lift contributes equally. Tap a category to see its lifts.</p></details>
+      </section>
+      <section class="panel" aria-labelledby="weekly-title">
+        <header class="panel-head"><h2 id="weekly-title">Workouts per week</h2><p class="muted">Days with a logged set · Weeks start Monday</p></header>
+        <ol class="week-bars" id="week-bars"></ol>
+      </section>
+    </main>
+  </div>
+  <dialog id="log-dialog" aria-labelledby="log-title">
+    <header class="row"><h2 id="log-title">Log set</h2><button type="button" class="icon-button" id="close-log" aria-label="Close">×</button></header>
+    <form id="log-form">
+      <label>Exercise <select name="exercise" required></select></label>
+      <div class="form-fields">
+        <label>Weight (lb) <input name="weight" type="number" min="0" step="any" inputmode="decimal" required></label>
+        <label>Reps <input name="reps" type="number" min="1" inputmode="numeric" required></label>
+      </div>
+      <button class="primary">Save sample set</button>
+    </form>
+  </dialog>
+  <script>
+    const today = new Date(2026, 10, 29);
+    const firstWeek = new Date(2026, 9, 5);
+    const categories = ['Push', 'Pull', 'Legs'];
+    const exercises = [
+      { name: 'Bench press', category: 'Push', weights: [135, 140, 140, 145, 145, 150, 150, 155], reps: 6 },
+      { name: 'Overhead press', category: 'Push', weights: [75, 75, 80, 80, 85, 82.5, 85, 85], reps: 8 },
+      { name: 'Barbell row', category: 'Pull', weights: [115, 120, 117.5, 120, 122.5, 125, 125, 130], reps: 8 },
+      { name: 'Lat pulldown', category: 'Pull', weights: [100, 100, 105, 107.5, 105, 110, 110, 110], reps: 10 },
+      { name: 'Back squat', category: 'Legs', weights: [155, 155, 160, 165, 175, 175, 180, 185], reps: 5 },
+      { name: 'Romanian deadlift', category: 'Legs', weights: [115, 120, 120, 125, 125, 135, 137.5, 140], reps: 8 }
+    ];
+    const byId = (id) => document.getElementById(id);
+    const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+    const dateKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+    const shortDate = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const longDate = (date) => date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const percent = (value) => `${value > 0 ? '+' : ''}${Math.round(value)}%`;
+    const days = (count) => count === 1 ? '1 workout' : `${count} workouts`;
+    const weeks = Array.from({ length: 8 }, (_, index) => addDays(firstWeek, index * 7));
+    const schedules = [[0, 2, 4], [1, 3, 5], [0, 2, 4], [1, 1, 4], [0, 2, 5], [0, 3, 5], [1, 3, 5], [0, 2, 4]];
+    const sets = weeks.flatMap((week, index) => exercises.map((exercise) => ({
+      exercise, weight: exercise.weights[index], reps: exercise.reps,
+      date: dateKey(addDays(week, schedules[index][categories.indexOf(exercise.category)]))
+    })));
+    let month = new Date(today.getFullYear(), today.getMonth(), 1);
+    let selectedDate = dateKey(new Date(2026, 10, 25));
+    let activeCategory = null;
+
+    function setGroups() {
+      const groups = new Map();
+      for (const set of sets) {
+        if (!groups.has(set.date)) groups.set(set.date, []);
+        groups.get(set.date).push(set);
+      }
+      return groups;
+    }
+
+    function renderCalendar(groups) {
+      const prefix = dateKey(month).slice(0, 7);
+      const monthCount = [...groups.keys()].filter((date) => date.startsWith(prefix)).length;
+      byId('month-title').textContent = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      byId('month-count').textContent = days(monthCount);
+      byId('next').disabled = prefix === dateKey(today).slice(0, 7);
+      const calendar = byId('calendar');
+      calendar.innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => `<span class="weekday">${day}</span>`).join('') + '<span></span>'.repeat(month.getDay());
+      const monthLength = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+      for (let number = 1; number <= monthLength; number++) {
+        const date = new Date(month.getFullYear(), month.getMonth(), number);
+        const key = dateKey(date);
+        const logged = groups.get(key) ?? [];
+        const kinds = [...new Set(logged.map((set) => set.exercise.category))];
+        const category = kinds.length === 1 ? kinds[0] : 'Mixed';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'day';
+        button.disabled = !logged.length;
+        if (key === todayKey) button.setAttribute('aria-current', 'date');
+        button.setAttribute('aria-label', `${longDate(date)}${logged.length ? `, ${category} workout` : ''}`);
+        if (logged.length) button.setAttribute('aria-pressed', String(selectedDate === key));
+        button.innerHTML = `<span>${number}</span><span class="dot ${logged.length ? category.toLowerCase() : ''}" aria-hidden="true"></span>`;
+        button.addEventListener('click', () => {
+          selectedDate = key;
+          calendar.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+          button.setAttribute('aria-pressed', 'true');
+          renderDay(groups);
+        });
+        calendar.append(button);
+      }
+      renderDay(groups);
+    }
+
+    function renderDay(groups) {
+      const logged = groups.get(selectedDate);
+      const detail = byId('day-detail');
+      if (!logged) {
+        detail.innerHTML = '<p class="muted">Tap a marked day to see its sets.</p>';
+        return;
+      }
+      const [year, monthNumber, day] = selectedDate.split('-').map(Number);
+      const kinds = [...new Set(logged.map((set) => set.exercise.category))];
+      const category = kinds.length === 1 ? kinds[0] : 'Mixed';
+      detail.innerHTML = `<div class="row"><strong>${longDate(new Date(year, monthNumber - 1, day))}</strong><span class="muted"><i class="dot ${category.toLowerCase()}" aria-hidden="true"></i> ${category}</span></div><ul>${logged.map((set) =>
+        `<li><span>${set.exercise.name}</span><span>${set.weight} lb × ${set.reps}</span></li>`).join('')}</ul>`;
+    }
+
+    function liftTrend(exercise) {
+      let latest = 0;
+      const bests = weeks.map((week) => {
+        const start = dateKey(week);
+        const end = dateKey(addDays(week, 7));
+        const values = sets.filter((set) => set.exercise === exercise && set.date >= start && set.date < end)
+          .map((set) => set.reps === 1 ? set.weight : set.weight * (1 + set.reps / 30));
+        if (values.length) latest = Math.max(...values);
+        return latest;
+      });
+      return bests.map((best) => (best / bests[0] - 1) * 100);
+    }
+
+    function renderProgress() {
+      const lifts = exercises.map((exercise) => ({ exercise, values: liftTrend(exercise) }));
+      const trends = categories.map((category) => {
+        const members = lifts.filter((lift) => lift.exercise.category === category);
+        const values = weeks.map((_, index) => members.reduce((sum, lift) => sum + lift.values[index], 0) / members.length);
+        return { category, members, values };
+      });
+      const tags = byId('tags');
+      if (!tags.childElementCount) {
+        for (const category of categories) {
+          const tag = document.createElement('button');
+          tag.type = 'button';
+          tag.className = `tag ${category.toLowerCase()}`;
+          tag.addEventListener('click', () => {
+            activeCategory = activeCategory === category ? null : category;
+            renderProgress();
+          });
+          tags.append(tag);
+        }
+      }
+      trends.forEach(({ category, values }, index) => {
+        const tag = tags.children[index];
+        tag.setAttribute('aria-pressed', String(activeCategory === category));
+        tag.innerHTML = `<span class="dot" aria-hidden="true"></span>${category} <b>${percent(values.at(-1))}</b>`;
+      });
+      const allValues = trends.flatMap((trend) => trend.values);
+      const low = Math.min(0, Math.floor(Math.min(...allValues) / 10) * 10);
+      const high = Math.max(10, Math.ceil(Math.max(...allValues) / 10) * 10);
+      const x = (index) => 39 + index * 38;
+      const y = (value) => 104 - (value - low) / (high - low) * 92;
+      const marks = [];
+      for (const value of new Set([low, 0, high / 2, high])) {
+        marks.push(`<line class="${value === 0 ? 'baseline' : 'gridline'}" x1="39" x2="305" y1="${y(value)}" y2="${y(value)}"/><text text-anchor="end" x="33" y="${y(value) + 4}">${percent(value)}</text>`);
+      }
+      for (const { category, values } of [...trends].sort((a, b) => Number(a.category === activeCategory) - Number(b.category === activeCategory))) {
+        const coordinates = values.map((value, index) => `${x(index)},${y(value)}`).join(' ');
+        const dimmed = activeCategory && activeCategory !== category ? ' dimmed' : '';
+        marks.push(`<g class="${category.toLowerCase()}${dimmed}"><polyline class="series" points="${coordinates}"/><circle class="endpoint" cx="${x(7)}" cy="${y(values.at(-1))}" r="4"/></g>`);
+      }
+      for (const index of [0, 2, 4, 7]) {
+        marks.push(`<text x="${x(index)}" y="129" text-anchor="${index === 7 ? 'end' : 'middle'}">${shortDate(weeks[index])}</text>`);
+      }
+      byId('plot-marks').innerHTML = marks.join('');
+      byId('plot-title').textContent = `Eight weeks of strength progress. Latest results: ${trends.map(({ category, values }) => `${category} ${percent(values.at(-1))}`).join(', ')}.`;
+      const detail = byId('exercise-detail');
+      const active = trends.find(({ category }) => category === activeCategory);
+      detail.hidden = !active;
+      detail.innerHTML = active ? active.members.map(({ exercise, values }) => `<li><span>${exercise.name}</span><span>${percent(values.at(-1))}</span></li>`).join('') : '';
+    }
+
+    function renderDashboard() {
+      const groups = setGroups();
+      const dates = [...groups.keys()];
+      const cutoff = dateKey(addDays(today, -6));
+      byId('last-seven').textContent = dates.filter((date) => date >= cutoff && date <= todayKey).length;
+      renderCalendar(groups);
+      renderProgress();
+      byId('week-bars').innerHTML = weeks.map((week) => {
+        const start = dateKey(week);
+        const end = dateKey(addDays(week, 7));
+        const count = dates.filter((date) => date >= start && date < end).length;
+        return `<li aria-label="Week of ${shortDate(week)}, ${days(count)}"><strong>${count}</strong><span class="bar-track" aria-hidden="true"><span class="bar" style="height:${count / 7 * 100}%"></span></span><span>${week.getMonth() + 1}/${week.getDate()}</span></li>`;
+      }).join('');
+    }
+
+    function showMonth(offset) {
+      month = new Date(month.getFullYear(), month.getMonth() + offset, 1);
+      selectedDate = null;
+      renderCalendar(setGroups());
+    }
+
+    const todayKey = dateKey(today);
+    byId('today-label').textContent = longDate(today);
+    byId('prev').addEventListener('click', () => showMonth(-1));
+    byId('next').addEventListener('click', () => showMonth(1));
+    const dialog = byId('log-dialog');
+    const form = byId('log-form');
+    for (const [index, exercise] of exercises.entries()) form.elements.exercise.add(new Option(exercise.name, String(index)));
+    function prefillSet() {
+      const exercise = exercises[Number(form.elements.exercise.value)];
+      const latest = [...sets].reverse().find((set) => set.exercise === exercise);
+      form.elements.weight.value = latest.weight;
+      form.elements.reps.value = latest.reps;
+    }
+    form.elements.exercise.addEventListener('change', prefillSet);
+    byId('open-log').addEventListener('click', () => {
+      prefillSet();
+      dialog.showModal();
+    });
+    byId('close-log').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const exercise = exercises[Number(form.elements.exercise.value)];
+      const weight = form.elements.weight.valueAsNumber;
+      const reps = form.elements.reps.valueAsNumber;
+      sets.push({ exercise, weight, reps, date: todayKey });
+      month = new Date(today.getFullYear(), today.getMonth(), 1);
+      selectedDate = todayKey;
+      dialog.close();
+      byId('status').textContent = `Saved sample set for ${exercise.name}.`;
+      renderDashboard();
+    });
+    renderDashboard();
+  </script>
+</body>
+</html>
