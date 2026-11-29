@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
 import { supabase } from '../supabase'
 import { latestSet, localDate } from '../stats'
+import MuscleIcon from './MuscleIcon'
+
+const CATEGORY_ICONS = {
+  push: 'M4 12 12 4M7 4h5v5',
+  pull: 'M12 4 4 12m0-5v5h5',
+  legs: 'M5 2.5h3L6 7l4 2.5L9 14h4',
+}
 
 function hint(ex, set) {
   if (!set) return `First time logging this. Target ${ex.min_reps}–${ex.max_reps} reps.`
@@ -34,23 +41,30 @@ function Stepper({ label, value, onChange, step, unit }) {
 
 export default function LogExercise({ exercises, sets, onSaved }) {
   const [query, setQuery] = useState('')
-  const [muscle, setMuscle] = useState('all')
+  const [filter, setFilter] = useState(null)
   const [selected, setSelected] = useState(null)
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
-  const muscles = useMemo(() => [...new Set(exercises.map((e) => e.muscle))].sort(), [exercises])
+  const categories = useMemo(() => Object.keys(CATEGORY_ICONS).map((category) => {
+    const matches = exercises.filter((exercise) => exercise.category === category)
+    const muscles = [...new Set(matches.map((exercise) => exercise.muscle).filter(Boolean))].sort()
+    return { category, muscles, hasExercises: matches.length > 0 }
+  }), [exercises])
+  const muscles = categories.find(({ category }) => category === filter?.category)?.muscles ?? []
 
-  // most recently trained exercises float to the top
-  const recent = useMemo(() => {
-    const m = {}
-    for (const s of sets) {
-      const k = s.date + s.created_at
-      if (!m[s.exercise_id] || k > m[s.exercise_id]) m[s.exercise_id] = k
+  const logHistory = useMemo(() => {
+    const history = new Map()
+    for (const set of sets) {
+      const entry = history.get(set.exercise_id) ?? { count: 0, latest: '' }
+      const timestamp = set.date + (set.created_at ?? '')
+      entry.count++
+      if (timestamp > entry.latest) entry.latest = timestamp
+      history.set(set.exercise_id, entry)
     }
-    return m
+    return history
   }, [sets])
 
   const results = useMemo(() => {
@@ -58,14 +72,17 @@ export default function LogExercise({ exercises, sets, onSaved }) {
     return exercises
       .filter(
         (e) =>
-          (muscle === 'all' || e.muscle === muscle) &&
-          (!q || e.name.toLowerCase().includes(q) || e.muscle.toLowerCase().includes(q))
+          (!filter || (e.category === filter.category && (!filter.muscle || e.muscle === filter.muscle))) &&
+          (!q || e.name.toLowerCase().includes(q) || e.muscle?.toLowerCase().includes(q))
       )
-      .sort(
-        (a, b) =>
-          (recent[b.id] || '').localeCompare(recent[a.id] || '') || a.name.localeCompare(b.name)
-      )
-  }, [exercises, query, muscle, recent])
+      .sort((a, b) => {
+        const first = logHistory.get(a.id)
+        const second = logHistory.get(b.id)
+        return (second?.count ?? 0) - (first?.count ?? 0) ||
+          (second?.latest ?? '').localeCompare(first?.latest ?? '') ||
+          a.name.localeCompare(b.name)
+      })
+  }, [exercises, query, filter, logHistory])
 
   const last = selected ? latestSet(sets, selected.id) : null
 
@@ -99,31 +116,59 @@ export default function LogExercise({ exercises, sets, onSaved }) {
   if (!selected) {
     return (
       <div className="log">
+        <div className="category-filters" role="group" aria-label="Exercise category">
+          {categories.map(({ category, hasExercises }) => (
+            <button
+              key={category}
+              type="button"
+              className={`chip category-chip ${category}`}
+              disabled={!hasExercises}
+              aria-pressed={filter?.category === category}
+              onClick={() => setFilter(filter?.category === category ? null : { category, muscle: null })}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={CATEGORY_ICONS[category]} />
+              </svg>
+              {category}
+            </button>
+          ))}
+        </div>
+        {filter && muscles.length > 0 && (
+          <div className={`muscle-filters ${filter.category}`} role="group" aria-label="Muscle group">
+            {muscles.map((muscle) => (
+              <button
+                type="button"
+                key={muscle}
+                className="chip"
+                aria-pressed={filter.muscle === muscle}
+                onClick={() => setFilter({ category: filter.category, muscle: filter.muscle === muscle ? null : muscle })}
+              >
+                <MuscleIcon muscle={muscle} />
+                {muscle}
+              </button>
+            ))}
+          </div>
+        )}
         <input
           className="search"
+          aria-label="Search exercise or muscle"
           placeholder="Search exercise or muscle…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="chips">
-          {['all', ...muscles].map((m) => (
-            <button
-              key={m}
-              className={'chip' + (muscle === m ? ' active' : '')}
-              onClick={() => setMuscle(m)}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
         <ul className="results">
           {results.map((ex) => (
             <li key={ex.id}>
               <button onClick={() => pick(ex)}>
-                <span>{ex.name}</span>
-                <small className="muted">
-                  {ex.muscle} · {ex.min_reps}–{ex.max_reps}
-                </small>
+                <span className={`exercise-muscle-icon ${ex.category ?? ''}`}>
+                  <MuscleIcon muscle={ex.muscle} />
+                </span>
+                <span className="exercise-result-text">
+                  <span>{ex.name}</span>
+                  <small className="muted">
+                    {ex.muscle && `${ex.muscle} · `}{ex.min_reps}–{ex.max_reps}
+                  </small>
+                </span>
               </button>
             </li>
           ))}
